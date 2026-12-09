@@ -4,6 +4,8 @@ SeekerPulse is a native Solana Seeker Android app and CoinGecko on-chain API pro
 
 Live interactive mobile preview: https://khanglvm.github.io/seeker-pulse/
 
+Demo film (YouTube): https://youtu.be/dd5TIryUJQs
+
 ## Quick start
 
 Prerequisites: Node.js 24 and pnpm 10 or newer.
