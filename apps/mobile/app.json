@@ -1,0 +1,49 @@
+{
+  "expo": {
+    "name": "SeekerPulse",
+    "slug": "seeker-pulse",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "seekerpulse",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0B0D12",
+    "splash": {
+      "backgroundColor": "#0B0D12"
+    },
+    "android": {
+      "package": "dev.khangle.seekerpulse",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "backgroundColor": "#0B0D12"
+      },
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.INTERNET"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "seekerpulse",
+              "host": "token"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
+    },
+    "plugins": [
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow SeekerPulse to scan Solana token QR codes and Solana Pay links."
+        }
+      ]
+    ],
+    "extra": {
+      "proxyUrl": "http://10.0.2.2:8787"
+    }
+  }
+}

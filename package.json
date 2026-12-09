@@ -1,0 +1,21 @@
+{
+  "name": "seeker-pulse",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.15.0",
+  "scripts": {
+    "dev:proxy": "pnpm --filter @seekerpulse/proxy dev",
+    "dev:mobile": "pnpm --filter @seekerpulse/mobile start",
+    "build:core": "pnpm --filter @seekerpulse/core build",
+    "build:proxy": "pnpm --filter @seekerpulse/proxy build",
+    "typecheck": "pnpm --filter @seekerpulse/core typecheck && pnpm --filter @seekerpulse/proxy typecheck && pnpm --filter @seekerpulse/mobile typecheck",
+    "test": "vitest run",
+    "test:live": "LIVE_SMOKE=1 vitest run services/proxy/test/proxy.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.0"
+  }
+}
