@@ -85,15 +85,17 @@ jobs:
             const fs = require("fs");
             const p = "apps/mobile/android/app/build.gradle";
             let src = fs.readFileSync(p, "utf8");
-            const releaseBlock = `        release {
-            storeFile file("/tmp/seekerpulse-release.keystore")
-            storePassword System.getenv("KS_PASS")
-            keyAlias "seekerpulse"
-            keyPassword System.getenv("KS_PASS")
-            enableV1Signing true
-            enableV2Signing true
-        }
-    }`;
+            const releaseBlock = [
+              "        release {",
+              "            storeFile file(\"/tmp/seekerpulse-release.keystore\")",
+              "            storePassword System.getenv(\"KS_PASS\")",
+              "            keyAlias \"seekerpulse\"",
+              "            keyPassword System.getenv(\"KS_PASS\")",
+              "            enableV1Signing true",
+              "            enableV2Signing true",
+              "        }",
+              "    }"
+            ].join("\n");
             if (!src.includes("signingConfigs {")) {
               throw new Error("signingConfigs block not found");
             }
