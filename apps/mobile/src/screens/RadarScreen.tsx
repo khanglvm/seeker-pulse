@@ -15,6 +15,7 @@ import {
   type RiskTier
 } from "@seekerpulse/core";
 import type { SeekerPulseApiClient } from "../api/client";
+import { CoinGeckoAttribution } from "../components/CoinGeckoAttribution";
 import { RiskBadge } from "../components/RiskBadge";
 import { Sparkline } from "../components/Sparkline";
 import { RefreshIcon, SearchIcon } from "../components/Icons";
@@ -40,6 +41,7 @@ export function RadarScreen({ api, onSelectMint }: RadarScreenProps) {
   const [filter, setFilter] = useState<FilterMode>("all");
   const [search, setSearch] = useState("");
   const [pools, setPools] = useState<LongTailPoolItem[]>([]);
+  const [dataSource, setDataSource] = useState<"proxy" | "public-fallback">("public-fallback");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,6 +59,7 @@ export function RadarScreen({ api, onSelectMint }: RadarScreenProps) {
           limit: 25
         });
         setPools(res.pools);
+        setDataSource(res.source);
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : "Unable to load Solana pools.");
       } finally {
@@ -215,6 +218,10 @@ export function RadarScreen({ api, onSelectMint }: RadarScreenProps) {
           }}
         />
       )}
+
+      <View style={styles.attributionFooter}>
+        <CoinGeckoAttribution isFallback={dataSource === "public-fallback"} />
+      </View>
     </View>
   );
 }
@@ -401,5 +408,8 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontSize: 12,
     fontWeight: "600"
+  },
+  attributionFooter: {
+    paddingBottom: spacing.sm
   }
 });

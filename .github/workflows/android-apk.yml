@@ -1,0 +1,157 @@
+name: Build Signed Android APK
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "apps/mobile/**"
+      - "packages/core/**"
+      - "pnpm-lock.yaml"
+      - "pnpm-workspace.yaml"
+      - ".github/workflows/android-apk.yml"
+  workflow_dispatch:
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify zero CoinGecko API keys in mobile or docs source
+        run: |
+          if grep -rn "CG-" apps/mobile/ docs/ ; then
+            echo "ERROR: Found raw CG- API key pattern in client sources!"
+            exit 1
+          fi
+          echo "OK: Zero CoinGecko API key patterns in apps/mobile/ and docs/."
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Accept Android SDK licenses
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build core package and run checks
+        run: |
+          pnpm build:core
+          pnpm typecheck
+          pnpm test
+
+      - name: Prebuild native Android project
+        working-directory: apps/mobile
+        env:
+          CI: "1"
+          EXPO_PUBLIC_PROXY_URL: ""
+        run: npx expo prebuild --platform android --clean
+
+      - name: Generate ephemeral release keystore and configure Gradle signing
+        run: |
+          KS_PASS=$(openssl rand -hex 16)
+          echo "::add-mask::$KS_PASS"
+          echo "KS_PASS=$KS_PASS" >> "$GITHUB_ENV"
+
+          keytool -genkeypair -v \
+            -storetype PKCS12 \
+            -keystore /tmp/seekerpulse-release.keystore \
+            -alias seekerpulse \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass "$KS_PASS" \
+            -keypass "$KS_PASS" \
+            -dname "CN=SeekerPulse, OU=Solana Mobile, O=Khang Le, L=Ho Chi Minh City, C=VN"
+
+          node -e '
+            const fs = require("fs");
+            const p = "apps/mobile/android/app/build.gradle";
+            let src = fs.readFileSync(p, "utf8");
+            const releaseBlock = `        release {
+            storeFile file("/tmp/seekerpulse-release.keystore")
+            storePassword System.getenv("KS_PASS")
+            keyAlias "seekerpulse"
+            keyPassword System.getenv("KS_PASS")
+            enableV1Signing true
+            enableV2Signing true
+        }
+    }`;
+            if (!src.includes("signingConfigs {")) {
+              throw new Error("signingConfigs block not found");
+            }
+            src = src.replace(
+              /(signingConfigs\s*\{[\s\S]*?debug\s*\{[\s\S]*?\}\s*)\}/,
+              `$1\n${releaseBlock}`
+            );
+            src = src.replace(
+              /(release\s*\{[\s\S]*?)signingConfig signingConfigs\.debug/,
+              "$1signingConfig signingConfigs.release"
+            );
+            if (!src.includes("signingConfig signingConfigs.release")) {
+              throw new Error("Failed to wire release signingConfig");
+            }
+            fs.writeFileSync(p, src, "utf8");
+          '
+
+      - name: Build signed release APK
+        working-directory: apps/mobile/android
+        env:
+          CI: "1"
+          EXPO_PUBLIC_PROXY_URL: ""
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease \
+            -PreactNativeArchitectures=arm64-v8a,x86_64 \
+            --no-daemon
+
+      - name: Verify APK signature, contents, and zero API key leakage
+        run: |
+          APK_SRC="apps/mobile/android/app/build/outputs/apk/release/app-release.apk"
+          APK_OUT="apps/mobile/android/app/build/outputs/apk/release/seekerpulse-v1.0.0-android.apk"
+          test -f "$APK_SRC"
+          cp "$APK_SRC" "$APK_OUT"
+
+          ls -lh "$APK_OUT"
+
+          # Verify AndroidManifest.xml, classes.dex, and v1 JAR signature entries
+          unzip -l "$APK_OUT" | grep -q "AndroidManifest.xml"
+          unzip -l "$APK_OUT" | grep -q "classes.dex"
+          unzip -l "$APK_OUT" | grep -Eq "META-INF/.*\.(RSA|EC|DSA)"
+          unzip -l "$APK_OUT" | grep -Eq "META-INF/.*\.SF"
+
+          # Verify APK signature with apksigner
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --verbose "$APK_OUT"
+
+          # Zero-key-in-APK proof
+          MATCHES=$(strings "$APK_OUT" | grep -c "CG-" || true)
+          echo "CG- string matches inside APK: $MATCHES"
+          if [ "$MATCHES" -ne 0 ]; then
+            echo "ERROR: Found CG- pattern inside built APK!"
+            exit 1
+          fi
+
+      - name: Upload signed APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: seekerpulse-v1.0.0-android.apk
+          path: apps/mobile/android/app/build/outputs/apk/release/seekerpulse-v1.0.0-android.apk
+          if-no-files-found: error

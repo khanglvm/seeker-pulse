@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
 import { parseMintInput } from "@seekerpulse/core";
+import { CoinGeckoAttribution } from "../components/CoinGeckoAttribution";
 import { ScanIcon } from "../components/Icons";
 import { colors, radii, spacing } from "../theme";
 
@@ -115,6 +116,8 @@ export function ScannerScreen({ onResolvedMint }: ScannerScreenProps) {
           ))}
         </View>
       </View>
+
+      <CoinGeckoAttribution />
     </ScrollView>
   );
 }

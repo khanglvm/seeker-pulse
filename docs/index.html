@@ -18,10 +18,22 @@
             </svg>
             <span class="brand-name">SeekerPulse</span>
           </div>
-          <span id="provider-pill" class="provider-pill">GeckoTerminal Live</span>
+          <span id="provider-pill" class="provider-pill">CoinGecko Public</span>
         </header>
 
         <div id="screen-root" class="screen-root"></div>
+
+        <footer class="attribution-bar" aria-label="Market data attribution">
+          <a
+            class="cg-attr-link"
+            href="https://www.coingecko.com/en/api"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Data by CoinGecko API
+          </a>
+          <span id="attribution-mode" class="attribution-mode">Public Fallback</span>
+        </footer>
 
         <nav class="tab-bar" aria-label="Primary navigation">
           <button type="button" class="tab-btn active" data-tab="radar">
@@ -89,8 +101,14 @@
         </div>
 
         <div class="side-links">
+          <a class="repo-link" href="https://github.com/khanglvm/seeker-pulse/releases/tag/v1.0.0" target="_blank" rel="noreferrer">
+            Installable Android APK (v1.0.0)
+          </a>
           <a class="repo-link" href="https://github.com/khanglvm/seeker-pulse" target="_blank" rel="noreferrer">
             Source on GitHub
+          </a>
+          <a class="repo-link" href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">
+            Data by CoinGecko API
           </a>
         </div>
       </aside>

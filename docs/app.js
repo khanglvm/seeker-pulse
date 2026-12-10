@@ -16,7 +16,8 @@ const state = {
   tokenLoading: false,
   tokenError: null,
   proxyUrl: "",
-  proxyStatus: "GeckoTerminal Live",
+  proxyStatus: "CoinGecko Public",
+  proxyModeLabel: "Public Fallback",
   cluster: "devnet",
   wallet: null,
   watchlist: [
@@ -354,12 +355,14 @@ async function loadPools() {
       const res = await fetchJson(`${state.proxyUrl}/api/longtail/trending?${qs.toString()}`);
       state.pools = res.pools || [];
       state.proxyStatus = `Proxy (${res.meta?.provider || "live"})`;
+      state.proxyModeLabel = "Zero-Key Proxy";
     } else {
       const ep = state.poolMode === "new" ? "new_pools" : "trending_pools";
       const raw = await fetchJson(`${GECKO_BASE}/networks/solana/${ep}?include=base_token,quote_token&page=1`);
       const incMap = new Map((raw.included || []).map((i) => [i.id, i]));
       state.pools = (raw.data || []).map((p) => normalizePool(p, incMap));
-      state.proxyStatus = "GeckoTerminal Live";
+      state.proxyStatus = "CoinGecko Public";
+      state.proxyModeLabel = "Public Fallback";
     }
   } catch (err) {
     state.poolsError = err instanceof Error ? err.message : "Failed to load Solana pools.";
@@ -516,6 +519,8 @@ async function loadSwapQuote() {
 function updateProviderPill() {
   const pill = document.getElementById("provider-pill");
   if (pill) pill.textContent = state.proxyStatus;
+  const modeEl = document.getElementById("attribution-mode");
+  if (modeEl) modeEl.textContent = state.proxyModeLabel;
 }
 
 function openToken(mint) {
@@ -746,7 +751,7 @@ function renderTerminal(root) {
 
     <div class="kv-row">
       <div style="font-size:26px;font-weight:700;font-family:var(--mono)">${fmtUsd(tok.priceUsd)}</div>
-      <span class="muted" style="font-family:var(--mono)">${escapeHtml(tok.meta?.provider || "geckoterminal-public")}</span>
+      <a class="cg-inline-link" href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data by CoinGecko API</a>
     </div>
 
     ${ohlcvSvg(tok.ohlcv || [], tok.topPool?.sparkline || [])}
@@ -888,6 +893,7 @@ function renderWallet(root) {
       <button type="button" id="save-proxy" class="secondary-btn">Save & Check Health</button>
       <div class="kv-row"><span class="kv-label">Active source</span><span class="kv-val" style="color:#14F195">${escapeHtml(state.proxyStatus)}</span></div>
       <div class="kv-row"><span class="kv-label">API key in client</span><span class="kv-val" style="color:#14F195">None</span></div>
+      <div class="kv-row"><span class="kv-label">Market data</span><a class="cg-inline-link" href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data by CoinGecko API</a></div>
     </div>
   `;
 
@@ -927,7 +933,8 @@ function renderWallet(root) {
     const val = (document.getElementById("proxy-url-input")?.value || "").trim().replace(/\/+$/, "");
     state.proxyUrl = val;
     if (!val) {
-      state.proxyStatus = "GeckoTerminal Live";
+      state.proxyStatus = "CoinGecko Public";
+      state.proxyModeLabel = "Public Fallback";
       updateProviderPill();
       render();
       return;
@@ -935,8 +942,10 @@ function renderWallet(root) {
     try {
       const health = await fetchJson(`${val}/health`);
       state.proxyStatus = `${health.provider} (${health.plan})`;
+      state.proxyModeLabel = "Zero-Key Proxy";
     } catch {
-      state.proxyStatus = "Proxy offline (Fallback)";
+      state.proxyStatus = "Public Fallback";
+      state.proxyModeLabel = "Public Fallback";
       state.proxyUrl = "";
     }
     updateProviderPill();

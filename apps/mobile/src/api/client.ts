@@ -30,8 +30,7 @@ export interface TrendingResponse {
   source: "proxy" | "public-fallback";
 }
 
-const DEFAULT_PROXY_URL =
-  process.env.EXPO_PUBLIC_PROXY_URL?.replace(/\/+$/, "") || "http://10.0.2.2:8787";
+const DEFAULT_PROXY_URL = process.env.EXPO_PUBLIC_PROXY_URL?.replace(/\/+$/, "") || "";
 const GECKO_PUBLIC_BASE = "https://api.geckoterminal.com/api/v2";
 const JUPITER_PUBLIC_BASE = "https://lite-api.jup.ag/swap/v1";
 
@@ -99,7 +98,7 @@ export class SeekerPulseApiClient {
           mode: "trending" | "new";
           count: number;
           pools: LongTailPoolItem[];
-        }>(`${this.proxyBaseUrl}/api/longtail/trending?${qs.toString()}`, 5000);
+        }>(`${this.proxyBaseUrl}/api/longtail/trending?${qs.toString()}`, 3000);
         return { ...data, source: "proxy" };
       } catch {
         // Fall back to direct public GeckoTerminal endpoint if local proxy is offline
@@ -132,7 +131,7 @@ export class SeekerPulseApiClient {
       try {
         return await fetchWithTimeout<TokenDetailResponse>(
           `${this.proxyBaseUrl}/api/token/${encodeURIComponent(mint)}`,
-          6000
+          3500
         );
       } catch {
         // Fall back to public GeckoTerminal endpoint

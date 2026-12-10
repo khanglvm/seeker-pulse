@@ -9,6 +9,7 @@ import {
 } from "react-native";
 import type { ProxyHealthResponse, SeekerPulseApiClient } from "../api/client";
 import type { SeekerWalletSession, SolanaClusterMode } from "../wallet/mwa";
+import { CoinGeckoAttribution } from "../components/CoinGeckoAttribution";
 import { shortenAddress } from "../format";
 import { colors, radii, spacing } from "../theme";
 
@@ -157,6 +158,8 @@ export function WalletScreen({
           <Text style={[styles.kvVal, { color: colors.safe }]}>None</Text>
         </View>
       </View>
+
+      <CoinGeckoAttribution isFallback={!health} />
     </ScrollView>
   );
 }

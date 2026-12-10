@@ -198,7 +198,14 @@ describe("SeekerPulse CoinGecko proxy server", () => {
   it.runIf(process.env.LIVE_SMOKE === "1")(
     "passes live Solana smoke tests against real SOL, JUP, BONK, and trending pools",
     async () => {
-      const baseUrl = await startTestProxy({});
+      const liveEnv: Record<string, string> = {};
+      if (process.env.COINGECKO_API_KEY) {
+        liveEnv.COINGECKO_API_KEY = process.env.COINGECKO_API_KEY;
+      }
+      if (process.env.COINGECKO_API_PLAN) {
+        liveEnv.COINGECKO_API_PLAN = process.env.COINGECKO_API_PLAN;
+      }
+      const baseUrl = await startTestProxy(liveEnv);
 
       const trendingRes = await fetch(`${baseUrl}/api/longtail/trending?limit=5`);
       expect(trendingRes.status).toBe(200);

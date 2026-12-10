@@ -11,6 +11,7 @@ import type { TokenDetailResponse } from "@seekerpulse/core";
 import type { SeekerPulseApiClient } from "../api/client";
 import type { SeekerWalletSession } from "../wallet/mwa";
 import { BuySellBar } from "../components/BuySellBar";
+import { CoinGeckoAttribution } from "../components/CoinGeckoAttribution";
 import { BookmarkIcon, ShieldIcon, SwapIcon } from "../components/Icons";
 import { RiskBadge } from "../components/RiskBadge";
 import { OhlcvChart } from "../components/Sparkline";
@@ -79,6 +80,8 @@ export function TerminalScreen({
   }
 
   const m = token.risk.metrics;
+  const isFallback =
+    token.meta.provider === "geckoterminal-public" || token.meta.fallbackUsed;
 
   return (
     <View style={styles.root}>
@@ -109,6 +112,8 @@ export function TerminalScreen({
           <Text style={styles.priceMain}>{formatUsd(token.priceUsd)}</Text>
           <Text style={styles.providerTag}>{token.meta.provider}</Text>
         </View>
+
+        <CoinGeckoAttribution isFallback={isFallback} />
 
         <OhlcvChart
           candles={token.ohlcv}

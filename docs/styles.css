@@ -97,6 +97,36 @@ body {
   gap: 12px;
 }
 
+.attribution-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.cg-attr-link,
+.cg-inline-link {
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.cg-attr-link:hover,
+.cg-inline-link:hover {
+  color: var(--accent);
+}
+
+.attribution-mode {
+  color: var(--text-muted);
+  font-size: 10px;
+  font-family: var(--mono);
+}
+
 .tab-bar {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -636,6 +666,12 @@ body {
   font-size: 12px;
   font-family: var(--mono);
   color: var(--text-primary);
+}
+
+.side-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .repo-link {

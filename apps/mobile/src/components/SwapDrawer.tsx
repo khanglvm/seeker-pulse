@@ -21,6 +21,7 @@ import {
 } from "../wallet/mwa";
 import { colors, radii, spacing } from "../theme";
 import { AlertIcon, SwapIcon } from "./Icons";
+import { CoinGeckoAttribution } from "./CoinGeckoAttribution";
 
 const PRESET_SOL_AMOUNTS = [0.1, 0.5, 1.0] as const;
 
@@ -263,6 +264,8 @@ export function SwapDrawer({
               </>
             )}
           </Pressable>
+
+          <CoinGeckoAttribution />
         </View>
       </View>
     </Modal>
