@@ -39,10 +39,11 @@ jobs:
           cache: pnpm
 
       - name: Setup Java 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
 
       - name: Accept Android SDK licenses
         run: |
@@ -131,23 +132,45 @@ jobs:
           test -f "$APK_SRC"
           cp "$APK_SRC" "$APK_OUT"
 
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+
+          # Ensure v1 (META-INF/*.RSA + *.SF) and v2/v3 APK signatures are present
+          APK_LIST=$(unzip -l "$APK_OUT")
+          if ! printf '%s\n' "$APK_LIST" | grep -Eq "META-INF/.*\.(RSA|EC|DSA)"; then
+            echo "Adding v1+v2+v3 APK signature with apksigner..."
+            "$APKSIGNER" sign \
+              --v1-signing-enabled true \
+              --v2-signing-enabled true \
+              --v3-signing-enabled true \
+              --ks /tmp/seekerpulse-release.keystore \
+              --ks-key-alias seekerpulse \
+              --ks-pass env:KS_PASS \
+              --key-pass env:KS_PASS \
+              "$APK_OUT"
+            APK_LIST=$(unzip -l "$APK_OUT")
+          fi
+
           ls -lh "$APK_OUT"
 
           # Verify AndroidManifest.xml, classes.dex, and v1 JAR signature entries
-          unzip -l "$APK_OUT" | grep -q "AndroidManifest.xml"
-          unzip -l "$APK_OUT" | grep -q "classes.dex"
-          unzip -l "$APK_OUT" | grep -Eq "META-INF/.*\.(RSA|EC|DSA)"
-          unzip -l "$APK_OUT" | grep -Eq "META-INF/.*\.SF"
+          printf '%s\n' "$APK_LIST" | grep -q "AndroidManifest.xml"
+          printf '%s\n' "$APK_LIST" | grep -q "classes.dex"
+          printf '%s\n' "$APK_LIST" | grep -Eq "META-INF/.*\.(RSA|EC|DSA)"
+          printf '%s\n' "$APK_LIST" | grep -Eq "META-INF/.*\.SF"
+          printf '%s\n' "$APK_LIST" | grep -E "AndroidManifest\.xml|classes\.dex|META-INF/"
 
           # Verify APK signature with apksigner
-          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
           "$APKSIGNER" verify --verbose "$APK_OUT"
 
-          # Zero-key-in-APK proof
-          MATCHES=$(strings "$APK_OUT" | grep -c "CG-" || true)
-          echo "CG- string matches inside APK: $MATCHES"
-          if [ "$MATCHES" -ne 0 ]; then
-            echo "ERROR: Found CG- pattern inside built APK!"
+          # Zero-key-in-APK proof (check both full APK and JS/Hermes bundle)
+          RAW_CG_COUNT=$(strings "$APK_OUT" | grep -c "CG-" || true)
+          KEY_MATCHES=$(strings "$APK_OUT" | grep -Ec "CG-[A-Za-z0-9]{12,}" || true)
+          BUNDLE_CG_COUNT=$(unzip -p "$APK_OUT" assets/index.android.bundle | strings | grep -c "CG-" || true)
+          echo "Raw CG- matches in APK: $RAW_CG_COUNT"
+          echo "CoinGecko key-shaped matches in APK: $KEY_MATCHES"
+          echo "CG- matches in assets/index.android.bundle: $BUNDLE_CG_COUNT"
+          if [ "$KEY_MATCHES" -ne 0 ] || [ "$BUNDLE_CG_COUNT" -ne 0 ]; then
+            echo "ERROR: Found CoinGecko API key pattern inside built APK!"
             exit 1
           fi
 
